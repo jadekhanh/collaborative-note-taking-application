@@ -172,6 +172,46 @@ button {
   display: flex;
 }
 
+/* Shared page (direct share, no workspace access) */
+.shared-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.shared-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid #eee;
+  background: #fafafa;
+}
+
+.shared-page-meta {
+  text-align: right;
+}
+
+.shared-page-label {
+  margin: 0 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #888;
+}
+
+.shared-page-meta p:last-child {
+  margin: 0;
+  font-size: 14px;
+  color: #555;
+}
+
+.shared-page .editor {
+  flex: 1;
+}
+
 /* Workspace main */
 .workspace-main {
   flex: 1;
@@ -285,6 +325,135 @@ button {
 }
 
 /* Page title */
+.editor-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.editor-title-row .editor-title {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.page-icon-picker {
+  position: relative;
+}
+
+.page-icon-button,
+.page-icon-display {
+  width: 44px;
+  height: 44px;
+  border: 1px solid #eebec6;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 24px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.page-icon-button {
+  cursor: pointer;
+}
+
+.page-icon-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #eebec6;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.page-icon-option {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.page-icon-option.selected,
+.page-icon-option:hover {
+  background: #f7e5ec;
+}
+
+.page-icon-clear {
+  grid-column: 1 / -1;
+  border: none;
+  background: #f7e5ec;
+  border-radius: 8px;
+  padding: 8px;
+  cursor: pointer;
+}
+
+.page-cover {
+  position: relative;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f7e5ec;
+}
+
+.page-cover.has-cover {
+  min-height: 180px;
+}
+
+.page-cover-image {
+  display: block;
+  width: 100%;
+  max-height: 240px;
+  object-fit: cover;
+}
+
+.page-cover-placeholder {
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #888;
+  font-size: 14px;
+}
+
+.page-cover-actions {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+}
+
+.page-cover.has-cover .page-cover-actions {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  padding: 0;
+}
+
+.page-cover-actions button {
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.92);
+  cursor: pointer;
+}
+
+.block-search-highlight {
+  outline: 2px solid #c99700;
+  outline-offset: 4px;
+  border-radius: 8px;
+  background: rgba(201, 151, 0, 0.08);
+}
+
 .editor-title {
   width: 100%;
   font-size: 42px;
@@ -638,9 +807,29 @@ button {
   padding: 12px;
   margin-bottom: 10px;
   display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.attachment-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.attachment-preview {
+  width: 100%;
+  max-height: 220px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fafafa;
+}
+
+.attachment-card-actions {
+  display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 /* Attachment panel */

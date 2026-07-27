@@ -11,15 +11,20 @@ export const SocketProvider = ({ children }) => {
 
   // useEffect = run this code after whenever user is renderered
   useEffect(() => {
-    // if user exists and socket is not connected
-    if (user && !socket.connected) {
-      // then connect
-      socket.connect();
+    const token = localStorage.getItem("token");
+
+    // if user is logged in and has a token, connect to socket
+    if (user && token) {
+      socket.auth = { token };
+
+      // if socket is not connected, connect to socket
+      if (!socket.connected) {
+        socket.connect();
+      }
     }
 
-    // if user does not exist and socket is connected
+    // if user is logged out and socket is connected, disconnect from socket
     if (!user && socket.connected) {
-      // then disconnect
       socket.disconnect();
     }
   }, [user]);

@@ -22,14 +22,14 @@ const storage = multer.diskStorage({
   // file = information about the file: { originalName, mimetype, size }
   // cb = callback function: cb format = cb(error, destination)
   destination: (req, file, cb) => {
-    // save location
-    // format: cb(error, destination), destination: save files inside project/uploads/
+    // callback function to save the file to the uploads directory
     cb(null, "uploads/");
   },
-  fileName: (req, file, cb) => {
-    // generate a file name from original name
-    const name = `${Date.now()}-${Math.round(Math.random() * 1e9)}${path.extname(file.originalName)}`;
+  filename: (req, file, cb) => {
+    // generate a unique filename
+    const name = `${Date.now()}-${Math.round(Math.random() * 1e9)}${path.extname(file.originalname)}`;
 
+    // callback function to save the file
     cb(null, name);
   },
 });

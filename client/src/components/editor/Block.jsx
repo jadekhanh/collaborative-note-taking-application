@@ -785,6 +785,7 @@ const Block = ({
   return (
     <div
       ref={setNodeRef}
+      id={`block-${block._id}`}
       style={{
         ...style,
         marginLeft: `${indentLevel * 24}px`, // add indentation to outer block

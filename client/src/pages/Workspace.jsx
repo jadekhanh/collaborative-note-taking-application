@@ -12,7 +12,7 @@
 
 import { useEffect, useState } from "react";
 // useNavigate = automatically moves to a new link after login succeeds instead of user clicking the new link to move forward
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api from "../api/axios";
 import Editor from "../components/editor/Editor";
 import SearchModal from "../components/modals/SearchModal";
@@ -26,11 +26,21 @@ import { recordRecentPage } from "../utils/pageSidebarStorage";
  * This is Workspace page
  */
 const Workspace = () => {
+  const navigate = useNavigate();
   // Current user
   const { user } = useAuth();
 
   // Extract workspaceId from the URL
   const { workspaceId } = useParams();
+
+  // read query string from URL, e.g. /workspaces/abc?page=123&block=456
+  const [searchParams] = useSearchParams();
+
+  // page id to open when navigating from search or shared page redirect
+  const pageFromQuery = searchParams.get("page");
+
+  // block id to scroll to and highlight after the page opens
+  const blockFromQuery = searchParams.get("block");
 
   // Current workspace information
   const [workspace, setWorkspace] = useState(null);
@@ -40,6 +50,9 @@ const Workspace = () => {
 
   // ID of the page currently opened in Editor
   const [selectedPageId, setSelectedPageId] = useState(null);
+
+  // Block to scroll to after opening a page from search
+  const [highlightBlockId, setHighlightBlockId] = useState(null);
 
   // Error displayed when a request fails
   const [error, setError] = useState("");
@@ -75,13 +88,26 @@ const Workspace = () => {
         const pagesResponse = await api.get(`/pages/workspaces/${workspaceId}`);
 
         // set pages from res
-        setPages(pagesResponse.data.pages);
+        const loadedPages = pagesResponse.data.pages;
+        setPages(loadedPages);
 
-        // if there are pages, automatically opens the 1st page
-        if (pagesResponse.data.pages.length > 0) {
-          setSelectedPageId(pagesResponse.data.pages[0]._id);
+        const matchingPage = loadedPages.find(
+          (page) => page._id.toString() === pageFromQuery?.toString(),
+        );
+
+        // open requested page from query string, otherwise default to first page
+        if (matchingPage) {
+          setSelectedPageId(matchingPage._id);
+        } else if (loadedPages.length > 0) {
+          setSelectedPageId(loadedPages[0]._id);
         } else {
           setSelectedPageId(null);
+        }
+
+        if (blockFromQuery) {
+          setHighlightBlockId(blockFromQuery);
+        } else {
+          setHighlightBlockId(null);
         }
       } catch (error) {
         setError(error.response?.data?.message || "Failed to load workspace");
@@ -89,7 +115,7 @@ const Workspace = () => {
     };
 
     loadWorkspace();
-  }, [workspaceId]);
+  }, [workspaceId, pageFromQuery, blockFromQuery]);
 
   /**
    * Record the recently visited page
@@ -259,8 +285,32 @@ const Workspace = () => {
       <SearchModal
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
-        onSelectPage={(pageId) => {
-          setSelectedPageId(pageId);
+        onSelectResult={({
+          pageId,
+          workspaceId: pageWorkspaceId,
+          hasWorkspaceAccess,
+          blockId = null,
+        }) => {
+          const targetWorkspaceId = pageWorkspaceId?._id || pageWorkspaceId;
+
+          if (targetWorkspaceId?.toString() === workspaceId) {
+            setSelectedPageId(pageId);
+            setHighlightBlockId(blockId);
+            return;
+          }
+
+          if (hasWorkspaceAccess && targetWorkspaceId) {
+            const params = new URLSearchParams({ page: pageId });
+
+            if (blockId) {
+              params.set("block", blockId);
+            }
+
+            navigate(`/workspaces/${targetWorkspaceId}?${params.toString()}`);
+            return;
+          }
+
+          navigate(`/pages/${pageId}`);
         }}
       />
 
@@ -311,6 +361,8 @@ const Workspace = () => {
            */
           <Editor
             pageId={selectedPageId}
+            highlightBlockId={highlightBlockId}
+            onHighlightBlockHandled={() => setHighlightBlockId(null)}
             onPageUpdated={handleUpdatePage}
             onPageDeleted={handleDeletePage}
             onPageArchive={handlePageArchived}

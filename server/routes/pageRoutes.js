@@ -10,6 +10,8 @@ const {
   restorePage,
   getPagesSharedWithMe,
   togglePageFavorite,
+  uploadPageCover,
+  removePageCover,
 } = require("../controllers/pageController");
 const {
   createPagePermission,
@@ -18,6 +20,7 @@ const {
   deletePagePermission,
 } = require("../controllers/permissionController");
 const { protect } = require("../middleware/authMiddleware");
+const upload = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
 
@@ -55,6 +58,12 @@ router.patch("/:pageId/archive", archivePage);
 
 // PATCH /api/pages/:pageId/favorite
 router.patch("/:pageId/favorite", togglePageFavorite);
+
+// PATCH /api/pages/:pageId/cover
+router.patch("/:pageId/cover", upload.single("file"), uploadPageCover);
+
+// DELETE /api/pages/:pageId/cover
+router.delete("/:pageId/cover", removePageCover);
 
 // DELETE /api/pages/:pageId
 router.delete("/:pageId", deletePage);

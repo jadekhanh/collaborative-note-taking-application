@@ -10,7 +10,7 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import {
   getVisibleBlocks,
   headingHasCollapsibleContent,
@@ -69,6 +69,8 @@ const BlockList = ({
   onRegisterTextOpHandler,
   onUploadFile,
   onToggleHeadingCollapse,
+  highlightBlockId = null,
+  onHighlightBlockHandled,
 }) => {
   /**
    * Drag sensors = cursor settings
@@ -158,6 +160,50 @@ const BlockList = ({
   };
 
   const visibleBlocks = getVisibleBlocks(blocks, collapsedHeadingIds);
+
+  /**
+   * Scroll to and briefly highlight a block when opened from search results
+   */
+  useEffect(() => {
+    // Skip if no block was requested to highlight
+    if (!highlightBlockId) {
+      return;
+    }
+
+    // Stores the timeout ID for removing the highlight class later
+    let clearHighlightTimeoutId;
+
+    // Wait briefly so the block DOM exists before scrolling (page may still be loading)
+    const scrollTimeoutId = setTimeout(() => {
+      // Find the block element in the page by its ID
+      const blockElement = document.getElementById(`block-${highlightBlockId}`);
+
+      // If block isn't rendered yet, tell parent we're done and exit
+      if (!blockElement) {
+        onHighlightBlockHandled?.();
+        return;
+      }
+
+      // Scroll the block into view and center it on screen
+      blockElement.scrollIntoView({ behavior: "smooth", block: "center" });
+      // Apply temporary highlight styling
+      blockElement.classList.add("block-search-highlight");
+
+      // Remove highlight after 2s and notify parent that handling is complete
+      clearHighlightTimeoutId = setTimeout(() => {
+        blockElement.classList.remove("block-search-highlight");
+        onHighlightBlockHandled?.();
+      }, 2000);
+    }, 150);
+
+    // Cleanup pending timeouts if highlightBlockId changes or component unmounts
+    return () => {
+      clearTimeout(scrollTimeoutId);
+      if (clearHighlightTimeoutId) {
+        clearTimeout(clearHighlightTimeoutId);
+      }
+    };
+  }, [highlightBlockId, blocks, onHighlightBlockHandled]);
 
   return (
     // DnDContext allows drag and drop for everything inside it

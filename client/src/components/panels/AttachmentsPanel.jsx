@@ -1,6 +1,18 @@
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
 
+// Returns true if attachment should be shown as an inline image preview
+const isImageAttachment = (attachment) => {
+  // check MIME type saved when file was uploaded
+  // only show image attachments
+  if (attachment.fileType?.startsWith("image/")) {
+    return true;
+  }
+
+  // fallback: check file extension when MIME type is missing
+  return /\.(png|jpe?g|gif|webp|svg)$/i.test(attachment.fileName || "");
+};
+
 /**
  * Attachment panel
  * receives 3 params from Editor
@@ -193,29 +205,40 @@ const AttachmentsPanel = ({
       <div className="attachment-list">
         {attachments.map((attachment) => (
           <div key={attachment._id} className="attachment-card">
-            <div>
-              <strong>{attachment.fileName}</strong>
-              <p>{attachment.fileType}</p>
-              <p>{Math.round(attachment.fileSize / 1024)} KB</p>
+            <div className="attachment-card-content">
+              {isImageAttachment(attachment) && (
+                <img
+                  src={attachment.fileUrl}
+                  alt={attachment.fileName}
+                  className="attachment-preview"
+                />
+              )}
+
+              <div>
+                <strong>{attachment.fileName}</strong>
+                <p>{attachment.fileType}</p>
+                <p>{Math.round(attachment.fileSize / 1024)} KB</p>
+              </div>
             </div>
 
-            <a href={attachment.fileUrl} target="_blank" rel="noreferrer">
-              Open
-            </a>
+            <div className="attachment-card-actions">
+              <a href={attachment.fileUrl} target="_blank" rel="noreferrer">
+                Open
+              </a>
 
-            <a href={attachment.fileUrl} download>
-              Download
-            </a>
+              <a href={attachment.fileUrl} download>
+                Download
+              </a>
 
-            {/* Button to delete attachment */}
-            {canEdit && (
-              <button
-                type="button"
-                onClick={() => deleteAttachment(attachment._id)}
-              >
-                Delete
-              </button>
-            )}
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => deleteAttachment(attachment._id)}
+                >
+                  Delete
+                </button>
+              )}
+            </div>
           </div>
         ))}
       </div>

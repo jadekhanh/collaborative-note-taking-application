@@ -13,6 +13,8 @@ import CommentsPanel from "../panels/CommentsPanel";
 import PresencePanel from "../panels/PresencePanel";
 import BlockList from "./BlockList";
 import EditorToolbar from "./EditorToolbar";
+import PageCover from "./PageCover";
+import PageIconPicker from "./PageIconPicker";
 
 // get user ID from user
 const getUserId = (user) => user?._id || user?.id;
@@ -35,7 +37,14 @@ const getUserId = (user) => user?._id || user?.id;
  * Editor has onPageUpdated since editing happens inside the Editor, then Workspace needs Editor calls the callback to update pages state
  * Editor can delete pages so Workspace needs Editor to call the callback to update the pages list
  */
-const Editor = ({ pageId, onPageUpdated, onPageArchive, onPageDeleted }) => {
+const Editor = ({
+  pageId,
+  highlightBlockId = null,
+  onHighlightBlockHandled,
+  onPageUpdated,
+  onPageArchive,
+  onPageDeleted,
+}) => {
   // get current user and shared Socket.IO connection
   const { user } = useAuth();
   const socket = useSocket();
@@ -275,7 +284,11 @@ const Editor = ({ pageId, onPageUpdated, onPageArchive, onPageDeleted }) => {
     }
 
     // frontend emits a message to backend that a user joins pageId
-    socket.emit("join-page", { pageId, user });
+    socket.emit("join-page", { pageId });
+
+    socket.on("join-page-error", ({ message }) => {
+      setError(message || "Failed to join collaboration room");
+    });
 
     // listen for Socket.IO event sent by backend when a user joins the page
     socket.on("page-users-updated", ({ users }) => {
@@ -538,26 +551,41 @@ const Editor = ({ pageId, onPageUpdated, onPageArchive, onPageDeleted }) => {
 
     // listen for Socket.IO event sent by backend when another user moves their cursor inside the page
     socket.on("receive-cursor-moved", (data) => {
-      // extract user and cursor from data
-      const { user, cursor } = data;
+      const { user: remoteUser, cursor } = data;
 
-      // update the list of all remote cursors positions inside the page
       setRemoteCursors((prevCursors) => {
-        // create a new list of every user's latest cursor
         const newCursors = [];
         for (const current of prevCursors) {
-          // keep every cursor besides the one belonging to the user who just moved
-          if (getUserId(current.user) !== getUserId(user)) {
+          if (getUserId(current.user) !== getUserId(remoteUser)) {
             newCursors.push(current);
           }
         }
 
-        // add the user's newest cursor position to the list
-        newCursors.push({ user: user, cursor: cursor });
+        newCursors.push({ user: remoteUser, cursor: cursor });
 
         return newCursors;
       });
     });
+
+    socket.on(
+      "receive-page-version-restored",
+      ({ page: restoredPage, blocks: restoredBlocks }) => {
+        isApplyingRef.current = true;
+        setPage(restoredPage);
+        setTitle(restoredPage.title);
+        setBlocks(restoredBlocks);
+        onPageUpdated(restoredPage);
+        setCollapsedHeadingIds([]);
+        resetHistory({
+          title: restoredPage.title,
+          blocks: restoredBlocks.map((block) => ({
+            ...block,
+            content: block.content ? { ...block.content } : {},
+          })),
+        });
+        isApplyingRef.current = false;
+      },
+    );
 
     // run these to clean up
     return () => {
@@ -580,8 +608,10 @@ const Editor = ({ pageId, onPageUpdated, onPageArchive, onPageDeleted }) => {
       socket.off("receive-typing-started");
       socket.off("receive-typing-stopped");
       socket.off("receive-cursor-moved");
+      socket.off("receive-page-version-restored");
+      socket.off("join-page-error");
     };
-  }, [socket, pageId, user, onPageUpdated]);
+  }, [socket, pageId, user, onPageUpdated, resetHistory]);
 
   /**
    * Save new blocks order to MongoDB + Emit to other collaborators through Socket.IO
@@ -887,9 +917,7 @@ const Editor = ({ pageId, onPageUpdated, onPageArchive, onPageDeleted }) => {
 
     // confirm user that they want to delete page
     if (
-      !window.confirm(
-        "Broooooo, are you sure you want to permanently delete this page?",
-      )
+      !window.confirm("Are you sure you want to permanently delete this page?")
     ) {
       return;
     }
@@ -910,14 +938,91 @@ const Editor = ({ pageId, onPageUpdated, onPageArchive, onPageDeleted }) => {
    * Restore a page version
    */
   const restoreVersion = (restoredPage, restoredBlocks) => {
-    // set page as restored page
     setPage(restoredPage);
-    // set page title as restored page title
     setTitle(restoredPage.title);
-    // set blocks as restored blocks
     setBlocks(restoredBlocks);
-    // let Workspace know that restored page just gets updated
     onPageUpdated(restoredPage);
+    setCollapsedHeadingIds([]);
+    resetHistory({
+      title: restoredPage.title,
+      blocks: restoredBlocks.map((block) => ({
+        ...block,
+        content: block.content ? { ...block.content } : {},
+      })),
+    });
+
+    if (socket && pageId && canEdit) {
+      socket.emit("page-version-restored", {
+        pageId,
+        page: restoredPage,
+        blocks: restoredBlocks,
+      });
+    }
+  };
+
+  /**
+   * Handle page icon change
+   */
+  const handleIconChange = async (icon) => {
+    // if user does not have edit permissions or page ID is not set, do nothing
+    if (!canEdit || !pageId) {
+      return;
+    }
+
+    try {
+      const res = await api.put(`/pages/${pageId}`, { icon });
+
+      setPage(res.data.page);
+      onPageUpdated(res.data.page);
+      socket.emit("page-updated", { pageId, page: res.data.page });
+    } catch (error) {
+      setError(error.response?.data?.message || "Failed to update page icon");
+    }
+  };
+
+  /**
+   * Handle page cover upload
+   */
+  const handleCoverUpload = async (file) => {
+    // if user does not have edit permissions or page ID is not set, do nothing
+    if (!canEdit || !pageId) {
+      return;
+    }
+
+    try {
+      const uploadData = new FormData();
+      uploadData.append("file", file);
+
+      const res = await api.patch(`/pages/${pageId}/cover`, uploadData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      setPage(res.data.page);
+      onPageUpdated(res.data.page);
+      socket.emit("page-updated", { pageId, page: res.data.page });
+    } catch (error) {
+      setError(error.response?.data?.message || "Failed to upload page cover");
+    }
+  };
+
+  /**
+   * Handle page cover remove
+   */
+  const handleCoverRemove = async () => {
+    // if user does not have edit permissions or page ID is not set, do nothing
+    if (!canEdit || !pageId) {
+      return;
+    }
+
+    try {
+      const res = await api.delete(`/pages/${pageId}/cover`);
+
+      setPage(res.data.page);
+      onPageUpdated(res.data.page);
+      socket.emit("page-updated", { pageId, page: res.data.page });
+    } catch (error) {
+      setError(error.response?.data?.message || "Failed to remove page cover");
+    }
   };
 
   /**
@@ -1216,7 +1321,10 @@ const Editor = ({ pageId, onPageUpdated, onPageArchive, onPageDeleted }) => {
         headers: { "Content-Type": "multipart/form-data" },
       });
 
+      // get attachments for the page
       const attachmentsResponse = await api.get(`/attachments/page/${pageId}`);
+
+      // update React state and broadcast the attachments update to other collaborators
       setAttachments(attachmentsResponse.data.attachments);
       socket.emit("attachments-updated", {
         pageId,
@@ -1238,67 +1346,108 @@ const Editor = ({ pageId, onPageUpdated, onPageArchive, onPageDeleted }) => {
    */
   const persistHistorySnapshot = useCallback(
     async (snapshot) => {
-      // if there's no undo/redo snapshot, the user does not have edit permission, or the page is not loaded, do nothing
+      // do nothing if snapshot is missing, user cannot edit, or page is not loaded
       if (!snapshot || !canEdit || !pageId) {
         return;
       }
 
-      // set the isApplyingRef flag to true to indicate that the editor is applying an Undo/Redo result
+      // tell editor we are applying undo/redo so autosave and history do not run again
       isApplyingRef.current = true;
-      // set the titleSkipAutosaveRef flag to true to indicate that the title should not be autosaved
       titleSkipAutosaveRef.current = true;
 
-      // convert the snapshot blocks to an ordered list of blocks
+      // keep current blocks before replacing them with snapshot blocks
+      const previousBlocks = blocks;
+      // rebuild snapshot blocks with correct order numbers
       const orderedBlocks = snapshot.blocks.map((block, index) => ({
         ...block,
         order: index,
       }));
+      // store snapshot block ids for quick lookup
+      const snapshotIds = new Set(
+        orderedBlocks.map((block) => block._id.toString()),
+      );
+      // store current block ids for quick lookup
+      const previousIds = new Set(
+        previousBlocks.map((block) => block._id.toString()),
+      );
 
-      // update the title and blocks in the editor
+      // update React UI immediately to match the snapshot
       setTitle(snapshot.title);
       setBlocks(orderedBlocks);
 
       try {
-        // update the title in the database
+        // save restored title to backend
         const titleResponse = await api.put(`/pages/${pageId}`, {
           title: snapshot.title || "Untitled",
         });
 
-        // update the page in the editor
+        // update local page state and sidebar
         setPage(titleResponse.data.page);
-        // tell everyone else inside the page that the page was updated
         onPageUpdated(titleResponse.data.page);
+        // tell other collaborators about the title change
         socket.emit("page-updated", {
           pageId,
           page: titleResponse.data.page,
         });
 
-        // update the blocks in the database
-        for (const block of orderedBlocks) {
-          const blockResponse = await api.put(`/blocks/${block._id}`, {
-            type: block.type,
-            content: block.content,
-          });
-
-          // tell everyone else inside the page that the block was updated
-          socket.emit("block-updated", {
-            pageId,
-            block: blockResponse.data.block,
-          });
+        // delete blocks that existed before undo/redo but are not in the snapshot
+        for (const block of previousBlocks) {
+          if (!snapshotIds.has(block._id.toString())) {
+            await api.delete(`/blocks/${block._id}`);
+            socket.emit("block-deleted", { pageId, blockId: block._id });
+          }
         }
 
-        // save the block order to the database
+        // update or recreate blocks from the snapshot
+        for (const block of orderedBlocks) {
+          if (previousIds.has(block._id.toString())) {
+            // block already exists, update its content/type
+            const blockResponse = await api.put(`/blocks/${block._id}`, {
+              type: block.type,
+              content: block.content,
+            });
+
+            socket.emit("block-updated", {
+              pageId,
+              block: blockResponse.data.block,
+            });
+          } else {
+            // block was removed earlier and is coming back on undo, reuse same block id
+            const blockResponse = await api.post("/blocks", {
+              pageId,
+              blockId: block._id,
+              type: block.type,
+              content: block.content,
+              order: block.order,
+            });
+
+            socket.emit("block-created", {
+              pageId,
+              block: blockResponse.data.block,
+            });
+          }
+        }
+
+        // save final block order after all block changes
         await saveBlockOrder(orderedBlocks);
       } catch (error) {
+        // show error if undo/redo could not be saved to backend
         setError(error.response?.data?.message || "Failed to apply history");
       } finally {
-        // set the isApplyingRef flag to false to indicate that the editor is not applying an Undo/Redo result
+        // allow autosave and history recording again
         isApplyingRef.current = false;
-        // set the titleSkipAutosaveRef flag to false to indicate that the title should be autosaved
         titleSkipAutosaveRef.current = false;
       }
     },
-    [canEdit, isApplyingRef, onPageUpdated, pageId, saveBlockOrder, socket],
+    [
+      blocks,
+      canEdit,
+      isApplyingRef,
+      onPageUpdated,
+      pageId,
+      saveBlockOrder,
+      socket,
+    ],
   );
 
   /**
@@ -1512,6 +1661,7 @@ const Editor = ({ pageId, onPageUpdated, onPageArchive, onPageDeleted }) => {
         pageId={pageId}
         blockId={selectedCommentBlockId}
         isOpen={isCommentsOpen}
+        canEdit={canEdit}
         threads={commentThreads}
         onThreadsChanged={setCommentThreads}
         onCommentsUpdated={emitCommentsUpdated}
@@ -1532,14 +1682,29 @@ const Editor = ({ pageId, onPageUpdated, onPageArchive, onPageDeleted }) => {
         onClose={() => setIsAttachmentsOpen(false)}
       />
 
-      {/* Editable page title for owners and editors */}
-      <input
-        className="editor-title"
-        value={title}
-        onChange={(event) => handleTitleChange(event.target.value)}
-        disabled={!canEdit}
-        placeholder="Untitled"
+      <PageCover
+        coverImageUrl={page.coverImageUrl || ""}
+        canEdit={canEdit}
+        onUploadCover={handleCoverUpload}
+        onRemoveCover={handleCoverRemove}
       />
+
+      {/* Editable page icon and title for owners and editors */}
+      <div className="editor-title-row">
+        <PageIconPicker
+          icon={page.icon || ""}
+          canEdit={canEdit}
+          onIconChange={handleIconChange}
+        />
+
+        <input
+          className="editor-title"
+          value={title}
+          onChange={(event) => handleTitleChange(event.target.value)}
+          disabled={!canEdit}
+          placeholder="Untitled"
+        />
+      </div>
 
       {/* Display title autosave state only to users who can edit */}
       {canEdit && (
@@ -1557,6 +1722,8 @@ const Editor = ({ pageId, onPageUpdated, onPageArchive, onPageDeleted }) => {
       <BlockList
         blocks={blocks}
         collapsedHeadingIds={collapsedHeadingIds}
+        highlightBlockId={highlightBlockId}
+        onHighlightBlockHandled={onHighlightBlockHandled}
         commentThreads={commentThreads}
         canEdit={canEdit}
         remoteCursors={remoteCursors}

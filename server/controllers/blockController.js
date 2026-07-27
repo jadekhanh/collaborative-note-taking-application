@@ -114,7 +114,7 @@ const canEditPage = (pageAccessRole) => {
 const createBlock = async (req, res) => {
   try {
     // extract from req.body
-    const { pageId, type, content, order } = req.body;
+    const { pageId, type, content, order, blockId } = req.body;
     if (!pageId || !type || content === undefined) {
       return res.status(400).json({
         message: "pageId, type, and content are required",
@@ -135,8 +135,9 @@ const createBlock = async (req, res) => {
       });
     }
 
-    // create a block
+    // create a block (optional blockId supports undo/redo restore)
     const block = await Block.create({
+      ...(blockId ? { _id: blockId } : {}),
       page: pageId,
       type: type,
       content: content,

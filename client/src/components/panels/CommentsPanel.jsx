@@ -8,14 +8,17 @@ import { useAuth } from "../../context/AuthContext";
  * - pageId: current page
  * - blockId: current block
  * - isOpen: whether the panel is opened
- * - onClose: function from Editor to close the panel
- * - onThreadsChanged = function from Editor to update comment threads
- * - onCommentsUpdated = function from Editor to broadcast updated threads via Socket.IO
+ * - canEdit: whether the current user has edit permissions
+ * - onClose: callback to close the panel
+ * - threads: list of comment threads
+ * - onThreadsChanged: callback to update comment threads
+ * - onCommentsUpdated: callback to broadcast updated threads via Socket.IO
  */
 const CommentsPanel = ({
   pageId,
   blockId,
   isOpen,
+  canEdit = false,
   onClose,
   threads = [],
   onThreadsChanged,
@@ -226,11 +229,7 @@ const CommentsPanel = ({
    */
   const deleteReply = async (threadId, replyId) => {
     // confirm with user we want to delete
-    if (
-      !window.confirm(
-        "Yoooo yooo yoooo are you sure you wanna delete this reply?",
-      )
-    ) {
+    if (!window.confirm("Are you sure you want to delete this reply?")) {
       return;
     }
 
@@ -303,122 +302,131 @@ const CommentsPanel = ({
       {/* threads list */}
       <div className="thread-list">
         {/* loop over each thread */}
-        {visibleThreads.map((thread) => (
-          <div
-            key={thread._id}
-            className={`thread-card ${thread.isResolved ? "resolved" : ""}`}
-          >
-            <div className="thread-meta">
-              {/* display author of the thread */}
-              <strong>{thread.author?.username || "Unknown"}</strong>
-              {/* display date of thread */}
-              <span>{new Date(thread.createdAt).toLocaleString()}</span>
-            </div>
+        {visibleThreads.map((thread) => {
+          const currentUserId = user?._id || user?.id;
+          const threadAuthorId = thread.author?._id || thread.author;
+          const isThreadAuthor =
+            currentUserId?.toString() === threadAuthorId?.toString();
 
-            {/* thread content */}
-            <p>{thread.content}</p>
-            {/* displays thread's replies */}
-            {/* Display every reply inside this discussion thread. */}
-            {thread.replies?.map((reply) => {
-              const currentUserId = user?._id || user?.id;
-              const replyAuthorId = reply.author?._id || reply.author;
-              const isReplyAuthor =
-                currentUserId?.toString() === replyAuthorId?.toString();
-              const isEditing = editingReplyId === reply._id;
-              return (
-                <div key={reply._id} className="reply-card">
-                  <div className="reply-header">
-                    <strong>{reply.author?.username || "Unknown"}</strong>
+          return (
+            <div
+              key={thread._id}
+              className={`thread-card ${thread.isResolved ? "resolved" : ""}`}
+            >
+              <div className="thread-meta">
+                {/* display author of the thread */}
+                <strong>{thread.author?.username || "Unknown"}</strong>
+                {/* display date of thread */}
+                <span>{new Date(thread.createdAt).toLocaleString()}</span>
+              </div>
 
-                    <span>{new Date(reply.createdAt).toLocaleString()}</span>
-                  </div>
-                  {isEditing ? (
-                    /*
-                     * Replace the reply text with an editable textarea while this reply is in editing mode
-                     */
-                    <div className="reply-edit-form">
-                      <textarea
-                        value={editingReplyText}
-                        onChange={(event) =>
-                          setEditingReplyText(event.target.value)
-                        }
-                      />
+              {/* thread content */}
+              <p>{thread.content}</p>
+              {/* displays thread's replies */}
+              {/* Display every reply inside this discussion thread. */}
+              {thread.replies?.map((reply) => {
+                const currentUserId = user?._id || user?.id;
+                const replyAuthorId = reply.author?._id || reply.author;
+                const isReplyAuthor =
+                  currentUserId?.toString() === replyAuthorId?.toString();
+                const isEditing = editingReplyId === reply._id;
+                return (
+                  <div key={reply._id} className="reply-card">
+                    <div className="reply-header">
+                      <strong>{reply.author?.username || "Unknown"}</strong>
 
-                      <div className="reply-edit-actions">
-                        <button
-                          type="button"
-                          onClick={() => updateReply(thread._id, reply._id)}
-                        >
-                          Save
-                        </button>
-
-                        <button type="button" onClick={cancelEditingReply}>
-                          Cancel
-                        </button>
-                      </div>
+                      <span>{new Date(reply.createdAt).toLocaleString()}</span>
                     </div>
-                  ) : (
-                    <>
-                      <p>{reply.content}</p>
+                    {isEditing ? (
+                      /*
+                       * Replace the reply text with an editable textarea while this reply is in editing mode
+                       */
+                      <div className="reply-edit-form">
+                        <textarea
+                          value={editingReplyText}
+                          onChange={(event) =>
+                            setEditingReplyText(event.target.value)
+                          }
+                        />
 
-                      {/* Only the reply author sees Edit and Delete */}
-                      {isReplyAuthor && (
-                        <div className="reply-actions">
+                        <div className="reply-edit-actions">
                           <button
                             type="button"
-                            onClick={() => startEditingReply(reply)}
+                            onClick={() => updateReply(thread._id, reply._id)}
                           >
-                            Edit
+                            Save
                           </button>
 
-                          <button
-                            type="button"
-                            onClick={() => deleteReply(thread._id, reply._id)}
-                          >
-                            Delete
+                          <button type="button" onClick={cancelEditingReply}>
+                            Cancel
                           </button>
                         </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              );
-            })}
+                      </div>
+                    ) : (
+                      <>
+                        <p>{reply.content}</p>
 
-            {/* area to add reply to thread */}
-            <div className="reply-form">
-              <input
-                value={replyTextByThread[thread._id] || ""}
-                onChange={(event) =>
-                  setReplyTextByThread({
-                    ...replyTextByThread,
-                    [thread._id]: event.target.value,
-                  })
-                }
-                placeholder="Reply to this comment"
-              />
-              {/* submit button to add reply to thread */}
-              <button
-                type="button"
-                onClick={() => addReplyToThread(thread._id)}
-              >
-                Reply
-              </button>
-            </div>
+                        {/* Only the reply author sees Edit and Delete */}
+                        {isReplyAuthor && (
+                          <div className="reply-actions">
+                            <button
+                              type="button"
+                              onClick={() => startEditingReply(reply)}
+                            >
+                              Edit
+                            </button>
 
-            {/* thread actions area */}
-            <div className="thread-actions">
-              {/* button to resolve thread */}
-              {!thread.isResolved && (
-                <button onClick={() => resolveThread(thread._id)}>
-                  Resolve
+                            <button
+                              type="button"
+                              onClick={() => deleteReply(thread._id, reply._id)}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* area to add reply to thread */}
+              <div className="reply-form">
+                <input
+                  value={replyTextByThread[thread._id] || ""}
+                  onChange={(event) =>
+                    setReplyTextByThread({
+                      ...replyTextByThread,
+                      [thread._id]: event.target.value,
+                    })
+                  }
+                  placeholder="Reply to this comment"
+                />
+                {/* submit button to add reply to thread */}
+                <button
+                  type="button"
+                  onClick={() => addReplyToThread(thread._id)}
+                >
+                  Reply
                 </button>
-              )}
-              {/* button to delete thread */}
-              <button onClick={() => deleteThread(thread._id)}>Delete</button>
+              </div>
+
+              {/* thread actions area */}
+              <div className="thread-actions">
+                {canEdit && !thread.isResolved && (
+                  <button onClick={() => resolveThread(thread._id)}>
+                    Resolve
+                  </button>
+                )}
+                {isThreadAuthor && (
+                  <button onClick={() => deleteThread(thread._id)}>
+                    Delete
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </aside>
   );

@@ -2,6 +2,7 @@ const Page = require("../models/Page");
 const Block = require("../models/Block");
 const PagePermission = require("../models/Permission");
 const Workspace = require("../models/Workspace");
+const { deleteUploadedFile } = require("../utils/fileStorage");
 
 /**
  * A user can access a page in 3 ways:
@@ -288,7 +289,18 @@ const getPageById = async (req, res) => {
     await page.populate("workspace", "name");
     await page.populate("owner", "username email");
 
-    return res.status(200).json({ page, blocks, accessRole });
+    // get workspace role
+    const workspaceRole = await getWorkspaceRole(
+      page.workspace._id,
+      req.user._id,
+    );
+
+    return res.status(200).json({
+      page,
+      blocks,
+      accessRole,
+      hasWorkspaceAccess: Boolean(workspaceRole),
+    });
   } catch (error) {
     return res
       .status(500)
@@ -560,6 +572,95 @@ const togglePageFavorite = async (req, res) => {
   }
 };
 
+/**
+ * Upload or replace a page cover image
+ */
+const uploadPageCover = async (req, res) => {
+  try {
+    // extract pageId from req.params
+    const { pageId } = req.params;
+    if (!req.file) {
+      return res.status(400).json({ message: "No cover image uploaded" });
+    }
+
+    // get page
+    const page = await Page.findById(pageId);
+    if (!page || page.isArchived) {
+      return res.status(404).json({ message: "Page not found" });
+    }
+
+    // check if this user has editor access to the page
+    const accessRole = await getPageRole(page, req.user._id);
+    if (!canEditPage(accessRole)) {
+      return res.status(403).json({
+        message: "Editor access is required to update page cover",
+      });
+    }
+
+    // delete the old cover image if it exists
+    if (page.coverImageUrl) {
+      deleteUploadedFile(page.coverImageUrl);
+    }
+
+    // update the page cover image url
+    page.coverImageUrl = `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`;
+    await page.save();
+
+    return res.status(200).json({
+      message: "Successfully updated page cover",
+      page,
+      accessRole,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Failed to upload page cover",
+      error: error.message,
+    });
+  }
+};
+
+/**
+ * Remove a page cover image
+ */
+const removePageCover = async (req, res) => {
+  try {
+    // extract pageId from req.params
+    const { pageId } = req.params;
+
+    // get page
+    const page = await Page.findById(pageId);
+    if (!page || page.isArchived) {
+      return res.status(404).json({ message: "Page not found" });
+    }
+
+    // check if this user has editor access to the page
+    const accessRole = await getPageRole(page, req.user._id);
+    if (!canEditPage(accessRole)) {
+      return res.status(403).json({
+        message: "Editor access is required to remove page cover",
+      });
+    }
+
+    // delete the old cover image if it exists
+    if (page.coverImageUrl) {
+      deleteUploadedFile(page.coverImageUrl);
+      page.coverImageUrl = "";
+      await page.save();
+    }
+
+    return res.status(200).json({
+      message: "Successfully removed page cover",
+      page,
+      accessRole,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Failed to remove page cover",
+      error: error.message,
+    });
+  }
+};
+
 // export functions
 module.exports = {
   createPage,
@@ -572,4 +673,6 @@ module.exports = {
   restorePage,
   getPagesSharedWithMe,
   togglePageFavorite,
+  uploadPageCover,
+  removePageCover,
 };

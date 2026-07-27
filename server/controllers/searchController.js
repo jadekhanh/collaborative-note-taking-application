@@ -8,136 +8,171 @@ const Workspace = require("../models/Workspace");
  * E.g.,: "." becomes "\." so searching "." looks for an actual period instead of matching every character
  */
 const escapeRegex = (value) => {
+  // replace regex special chars with escaped versions so search treats them as normal text
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 };
 
+// Returns workspace IDs where the user is a member
+const getAccessibleWorkspaceIds = async (userId) => {
+  // find every workspace where this user is listed in members
+  const accessibleWorkspaces = await Workspace.find({
+    "members.user": userId,
+  }).select("_id");
+
+  // return only the workspace IDs
+  return accessibleWorkspaces.map((workspace) => workspace._id);
+};
+
+// Returns page IDs shared directly with the user by email
+const getDirectlySharedPageIds = async (userId) => {
+  // find every page permission row for this user
+  const directPermissions = await PagePermission.find({
+    user: userId,
+    role: {
+      $in: ["OWNER", "EDITOR", "VIEWER"],
+    },
+  }).select("page");
+
+  // return only the page IDs from those permissions
+  return directPermissions.map((permission) => permission.page);
+};
+
+// Builds a MongoDB filter for non-archived pages the user can access
+const buildAccessiblePagesFilter = (
+  userId,
+  accessibleWorkspaceIds,
+  directlySharedPageIds,
+) => ({
+  // only search active pages
+  isArchived: false,
+  // page is accessible if any of these conditions is true
+  $or: [
+    // user owns the page
+    { owner: userId },
+    // page belongs to a workspace the user is in
+    { workspace: { $in: accessibleWorkspaceIds } },
+    // page was shared directly with the user
+    { _id: { $in: directlySharedPageIds } },
+  ],
+});
+
+// Adds hasWorkspaceAccess so the client knows whether to open the full workspace UI
+const enrichPageResult = (page, accessibleWorkspaceIdSet) => {
+  // convert mongoose document to plain object
+  const pageObject = page.toObject();
+  // get workspace id whether workspace is populated or not
+  const workspaceId = pageObject.workspace?._id || pageObject.workspace;
+
+  return {
+    // keep all existing page fields
+    ...pageObject,
+    // true if user is a member of this page's workspace
+    hasWorkspaceAccess: accessibleWorkspaceIdSet.has(workspaceId?.toString()),
+  };
+};
+
 /**
- * Search accessible pages and blocks
+ * Search pages and blocks the current user can access (all workspaces + direct shares)
  */
 const search = async (req, res) => {
   try {
-    // read the search query from GET /api/search?q=meeting
+    // read search text from query string: GET /api/search?q=...
     const { q } = req.query;
+
+    // if query is missing or blank
     if (!q?.trim()) {
       return res.status(400).json({
         message: "Search query is required",
       });
     }
 
-    // remove surrounding spaces
+    // remove leading and trailing spaces
     const trimmedQuery = q.trim();
 
-    // treat special regex characters as normal text
+    // escape regex characters so special symbols are searched literally
     const escapedQuery = escapeRegex(trimmedQuery);
 
-    /*
-     * find every workspace where the current user is a member
-     * which includes workspaces where this user is OWNER, EDITOR, and VIEWER because every workspace member may search pages they can access
-     */
-    const accessibleWorkspaces = await Workspace.find({
-      "members.user": req.user._id,
-    }).select("_id");
+    // get every workspace this user belongs to
+    const accessibleWorkspaceIds = await getAccessibleWorkspaceIds(
+      req.user._id,
+    );
 
-    // extract only the workspace IDs
-    const accessibleWorkspaceIds = [];
-    for (const workspace of accessibleWorkspaces) {
-      accessibleWorkspaceIds.push(workspace._id);
-    }
+    // store workspace ids as strings for fast lookup
+    const accessibleWorkspaceIdSet = new Set(
+      accessibleWorkspaceIds.map((workspaceId) => workspaceId.toString()),
+    );
 
-    // find every page shared directly with the current user
-    const directPermissions = await PagePermission.find({
-      user: req.user._id,
-      role: {
-        $in: ["OWNER", "EDITOR", "VIEWER"],
-      },
-    }).select("page");
+    // get every page shared directly with this user
+    const directlySharedPageIds = await getDirectlySharedPageIds(req.user._id);
 
-    // extract only the shared page IDs
-    const directlySharedPageIds = [];
-    for (const permission of directPermissions) {
-      directlySharedPageIds.push(permission.page);
-    }
+    // build base filter for pages this user can access
+    const accessiblePagesFilter = buildAccessiblePagesFilter(
+      req.user._id,
+      accessibleWorkspaceIds,
+      directlySharedPageIds,
+    );
 
-    /*
-     * find all accessible, non-archived pages matching the title
-     * a page is accessible if:
-     * - the current user owns it
-     * - its workspace includes the current user
-     * - it was shared directly with the current user
-     */
+    // find accessible pages whose title matches the query
     const pages = await Page.find({
-      isArchived: false,
+      ...accessiblePagesFilter,
       title: {
         $regex: escapedQuery,
-        $options: "i",
-      },
-      $or: [
-        {
-          owner: req.user._id,
-        },
-        {
-          workspace: {
-            $in: accessibleWorkspaceIds,
-          },
-        },
-        {
-          _id: {
-            $in: directlySharedPageIds,
-          },
-        },
-      ],
-    }).sort({
-      updatedAt: -1,
-    });
-
-    /*
-     * find every accessible non-archived page
-     * we need all accessible page IDs because a block may match the query even when its page title does not
-     */
-    const accessiblePages = await Page.find({
-      isArchived: false,
-      $or: [
-        {
-          owner: req.user._id,
-        },
-        {
-          workspace: {
-            $in: accessibleWorkspaceIds,
-          },
-        },
-        {
-          _id: {
-            $in: directlySharedPageIds,
-          },
-        },
-      ],
-    }).select("_id");
-    const accessiblePageIds = [];
-    for (const page of accessiblePages) {
-      accessiblePageIds.push(page._id);
-    }
-
-    // search block text only inside pages the user can access
-    const blocks = await Block.find({
-      page: {
-        $in: accessiblePageIds,
-      },
-      "content.text": {
-        $regex: escapedQuery,
-        $options: "i",
+        $options: "i", // case-insensitive match
       },
     })
-      .populate("page", "title icon workspace")
-      .sort({
-        updatedAt: -1,
-      });
+      .populate("workspace", "name") // include workspace name in results
+      .sort({ updatedAt: -1 }); // newest pages first
+
+    // find all accessible page ids for block search
+    const accessiblePages = await Page.find(accessiblePagesFilter).select(
+      "_id",
+    );
+    const accessiblePageIds = accessiblePages.map((page) => page._id);
+
+    // find blocks with matching text only inside accessible pages
+    const blocks = await Block.find({
+      page: { $in: accessiblePageIds },
+      "content.text": {
+        $regex: escapedQuery,
+        $options: "i", // case-insensitive match
+      },
+    })
+      .populate({
+        path: "page",
+        select: "title icon workspace",
+        populate: { path: "workspace", select: "name" }, // include page + workspace info
+      })
+      .sort({ updatedAt: -1 }); // newest blocks first
 
     return res.status(200).json({
       query: trimmedQuery,
-      pages,
-      blocks,
+      // add hasWorkspaceAccess to each page result
+      pages: pages.map((page) =>
+        enrichPageResult(page, accessibleWorkspaceIdSet),
+      ),
+      // add hasWorkspaceAccess to each block's page info
+      blocks: blocks.map((block) => {
+        const blockObject = block.toObject();
+
+        if (blockObject.page) {
+          // get workspace id from populated or unpopulated page field
+          const workspaceId =
+            blockObject.page.workspace?._id || blockObject.page.workspace;
+
+          blockObject.page = {
+            ...blockObject.page,
+            // true if user can open full workspace UI for this block's page
+            hasWorkspaceAccess: accessibleWorkspaceIdSet.has(
+              workspaceId?.toString(),
+            ),
+          };
+        }
+
+        return blockObject;
+      }),
     });
   } catch (error) {
+    // return 500 if database query or processing fails
     return res.status(500).json({
       message: "Search failed",
       error: error.message,

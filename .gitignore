@@ -22,3 +22,7 @@ Thumbs.db
 # Build output
 dist/
 build/
+
+# Uploaded files (keep the folder via .gitkeep)
+server/uploads/*
+!server/uploads/.gitkeep

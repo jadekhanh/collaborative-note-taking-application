@@ -1,93 +1,115 @@
 import { useEffect, useState } from "react";
 import api from "../../api/axios";
 
+// Returns the workspace label
+// If the page has a workspace, return the workspace name
+// Otherwise, return "Workspace"
+const getWorkspaceLabel = (page) => {
+  return page?.workspace?.name || "Workspace";
+};
+
 /**
  * Create Search Modal component to search for pages and blocks
  * @params:
  * - isOpen = boolean to indicate if the Search Model is opened by user
  * - onClose = function to close the modal
- * - onSelectPage = function called when user clicks search result
+ * - onSelectResult = function called when user clicks a search result
  */
-const SearchModal = ({ isOpen, onClose, onSelectPage }) => {
-  // set state for search query = word query when user types
+const SearchModal = ({ isOpen, onClose, onSelectResult }) => {
+  // text the user types into the search box
   const [query, setQuery] = useState("");
-  // set state for page search result
+  // page title matches returned from search API
   const [pages, setPages] = useState([]);
-  // set state for block search result
+  // block text matches returned from search API
   const [blocks, setBlocks] = useState([]);
-  // set state for error message
+  // error message if search request fails
   const [error, setError] = useState("");
 
-  // run the following code whenever query changes
-  // Note: the following code is a manual debounce
+  /**
+   * Debounced search: wait until user stops typing, then call search API
+   */
   useEffect(() => {
-    // if query is empty, do nothing
+    // do not search when input is empty
     if (!query.trim()) {
       return;
     }
 
-    // boolean if req is cancelled because user switches modal or switches outside
+    // prevents state updates after query changes or modal closes
     let isCancelled = false;
 
-    // search function
-    const search = async () => {
+    // calls backend search endpoint
+    const runSearch = async () => {
       try {
-        // reset error message
+        // clear old error before new search
         setError("");
 
-        // call GET api/search?q=query to perform search
-        const res = await api.get(`/search?q=${query.trim()}`);
+        // build query string: GET /api/search?q=...
+        const searchParams = new URLSearchParams({
+          q: query.trim(),
+        });
 
-        // if req is cancelled, do nothing
+        // get matching pages and blocks from backend
+        const res = await api.get(`/search?${searchParams.toString()}`);
+
+        // ignore result if user already typed a newer query
         if (isCancelled) {
           return;
         }
 
-        setPages(res.data.pages || []); // set pages list result
-        setBlocks(res.data.blocks || []); // set blocks list result
-      } catch (error) {
+        // save matching pages and blocks to React state
+        setPages(res.data.pages || []);
+        setBlocks(res.data.blocks || []);
+      } catch (searchError) {
+        // ignore error if effect was cleaned up
         if (isCancelled) {
           return;
         }
-        setError(error.response?.data?.message || "Failed to search");
+
+        setError(searchError.response?.data?.message || "Failed to search");
       }
     };
 
-    // set timeout so that the app waits 420ms after the user finishes typing before calling search()
-    const timeoutId = setTimeout(search, 420);
+    // wait 420ms after last keystroke before searching
+    const timeoutId = setTimeout(runSearch, 420);
+
+    // cleanup when query changes or component unmounts
     return () => {
       isCancelled = true;
       clearTimeout(timeoutId);
     };
   }, [query]);
 
-  /**
-   * Reset everything when closes the Search modal
-   */
+  // reset search state and close the modal
   const closeSearchModal = () => {
-    // reset all fields
     setQuery("");
     setPages([]);
     setBlocks([]);
     setError("");
-    // close the modal
     onClose();
   };
 
-  // if the search modal isn't opened, do nothing
+  // send selected page/block info to Workspace and close modal
+  const handleSelectPage = (page, blockId = null) => {
+    onSelectResult({
+      pageId: page._id,
+      workspaceId: page.workspace?._id || page.workspace,
+      hasWorkspaceAccess: page.hasWorkspaceAccess,
+      blockId,
+    });
+    closeSearchModal();
+  };
+
+  // render nothing when modal is closed
   if (!isOpen) {
     return null;
   }
 
-  // return UI
   return (
     <div className="modal-backdrop">
       <div className="modal">
         <div className="modal-header">
-          {/* search modal header */}
           <h2>Search</h2>
 
-          {/* close search modal button */}
           <button type="button" onClick={closeSearchModal}>
             ×
           </button>
@@ -95,65 +117,51 @@ const SearchModal = ({ isOpen, onClose, onSelectPage }) => {
 
         {error && <p className="error">{error}</p>}
 
-        {/* search box input */}
         <input
           className="modal-input"
           value={query}
-          // listening change on query
           onChange={(event) => {
             const newQuery = event.target.value;
             setQuery(newQuery);
+
             if (!newQuery.trim()) {
               setPages([]);
               setBlocks([]);
               setError("");
             }
           }}
-          // a faded hint word in the text box
-          placeholder="Start typing to search for pages and blocks"
+          placeholder="Search pages and blocks you have access to"
           autoFocus
         />
 
-        {/* output for page lists result */}
         <h3>Pages</h3>
-        {/* loop through every page result */}
         {pages.map((page) => {
           return (
             <button
               key={page._id}
               type="button"
               className="search-result"
-              onClick={() => {
-                onSelectPage(page._id);
-                closeSearchModal();
-              }}
+              onClick={() => handleSelectPage(page)}
             >
-              {page.title}
+              <strong>{page.title}</strong>
+              <span>{getWorkspaceLabel(page)}</span>
             </button>
           );
         })}
 
-        {/* output for blocks list result */}
         <h3>Blocks</h3>
-        {/* loop through every block result */}
         {blocks.map((block) => {
           return (
-            // 1 button per block
             <button
               type="button"
               key={block._id}
               className="search-result"
-              onClick={() => {
-                // tell parent which page is selected / app opens the page containing the block
-                onSelectPage(block.page._id);
-                // close search modal
-                closeSearchModal();
-              }}
+              onClick={() => handleSelectPage(block.page, block._id)}
             >
-              {/* show page title */}
               <strong>{block.page?.title}</strong>
-              {/* show content of the block */}
-              <span>{block.content?.text}</span>
+              <span>
+                {getWorkspaceLabel(block.page)} · {block.content?.text}
+              </span>
             </button>
           );
         })}

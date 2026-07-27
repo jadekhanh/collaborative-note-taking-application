@@ -10,8 +10,12 @@ const app = require("./app");
 const connectDB = require("./config/db");
 // import Socket Handler that contains all socket events
 const socketHandler = require("./sockets/socketHandler");
+const { ensureUploadsDir } = require("./utils/fileStorage");
 // load environment variables like PORT, CLIENT_URL, etc. into process.env
 dotenv.config();
+
+// ensure uploads directory exists
+ensureUploadsDir();
 
 const PORT = process.env.PORT || 5001;
 
@@ -27,7 +31,7 @@ const io = new Server(server, {
   cors: {
     origin: process.env.CLIENT_URL || "http://localhost:5173",
     // allowed methods
-    methods: ["GET", "POST", "PUT", "DELETE"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     // allow cookies/credentials/authentication to be sent between frontend and backend
     credentials: true,
   },

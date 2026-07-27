@@ -3,6 +3,7 @@ const Page = require("../models/Page");
 const PagePermission = require("../models/Permission");
 const Workspace = require("../models/Workspace");
 const Block = require("../models/Block");
+const { deleteUploadedFile } = require("../utils/fileStorage");
 
 /**
  * A user can access a page in 3 ways:
@@ -237,8 +238,9 @@ const deleteAttachment = async (req, res) => {
       });
     }
 
-    // delete attachment
+    // delete attachment record and remove file from disk
     await attachment.deleteOne();
+    deleteUploadedFile(attachment.fileUrl);
 
     return res.status(200).json({ message: "Successfully delete attachment" });
   } catch (error) {
