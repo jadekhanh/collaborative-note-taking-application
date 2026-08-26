@@ -1,3 +1,33 @@
+/* Notion-like neutral color palette, centralized as CSS variables */
+:root {
+  /* Backgrounds */
+  --bg: #ffffff;
+  --bg-sidebar: #f7f6f3;
+  --bg-hover: #ececea;
+  --bg-subtle: #f1f0ec;
+  --bg-subtle-hover: #e9e8e3;
+
+  /* Borders */
+  --border: #e9e9e7;
+
+  /* Text */
+  --text: #37352f;
+  --text-muted: #787774;
+  --text-faint: #9b9a97;
+
+  /* Buttons */
+  --btn-bg: var(--bg-subtle);
+  --btn-bg-hover: var(--bg-subtle-hover);
+  --btn-primary-bg: #2f2f2f;
+  --btn-primary-text: #ffffff;
+
+  /* Accent / status */
+  --accent: #dfab01;
+  --accent-soft: rgba(223, 171, 1, 0.12);
+  --danger: #e03e3e;
+  --online: #2da44e;
+}
+
 /* Set total box width to always stay 100px */
 * {
   box-sizing: border-box;
@@ -7,9 +37,9 @@
 body {
   margin: 0;
   font-family: Arial, sans-serif;
-  background: #d28a8c;
+  background: var(--bg);
   /* text color */
-  color: #222;
+  color: var(--text);
 }
 
 /* Button */
@@ -42,8 +72,8 @@ button {
 .auth-card {
   width: 360px;
   padding: 32px;
-  background: #eebec6;
-  border: 1px solid #ffd9cc;
+  background: var(--bg);
+  border: 1px solid var(--border);
   /* border edge is slightly round */
   border-radius: 12px;
   display: flex;
@@ -61,7 +91,7 @@ button {
 /* Input for Auth card */
 .auth-card input {
   padding: 12px;
-  border: 1px solid #ffd9cc;
+  border: 1px solid var(--border);
   /* border edge is slightly round */
   border-radius: 8px;
 }
@@ -71,14 +101,14 @@ button {
   padding: 12px;
   border: none;
   border-radius: 8px;
-  background: #ffd9cc;
+  background: var(--bg);
   /* text color */
-  color: #666;
+  color: var(--text-muted);
 }
 
 /* Error */
 .error {
-  color: #c0392b;
+  color: var(--danger);
   margin: 0;
 }
 
@@ -107,7 +137,7 @@ button {
 /* Dashboard header p */
 .dashboard-header p {
   margin: 6px 0 0;
-  color: #666;
+  color: var(--text-muted);
 }
 
 /* Dashboard header, workspace form, empty editor buttons */
@@ -117,8 +147,8 @@ button {
   padding: 10px 14px;
   border: none;
   border-radius: 8px;
-  background: #f7e5ec;
-  color: #666;
+  background: var(--btn-bg);
+  color: var(--text);
 }
 
 /* Workspace form */
@@ -132,7 +162,7 @@ button {
 .workspace-form input {
   flex: 1;
   padding: 12px;
-  border: 1px solid #ffd9cc;
+  border: 1px solid var(--border);
   border-radius: 8px;
 }
 
@@ -150,8 +180,8 @@ button {
 .workspace-card {
   text-align: left;
   padding: 20px;
-  border: 1px solid #eebec6;
-  background: white;
+  border: 1px solid var(--border);
+  background: var(--bg);
   border-radius: 12px;
 }
 
@@ -163,7 +193,7 @@ button {
 /* Workspace card p */
 .workspace-card p {
   margin: 0;
-  color: #666;
+  color: var(--text-muted);
 }
 
 /* Workspace page */
@@ -185,8 +215,8 @@ button {
   justify-content: space-between;
   gap: 16px;
   padding: 16px 24px;
-  border-bottom: 1px solid #eee;
-  background: #fafafa;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-subtle);
 }
 
 .shared-page-meta {
@@ -199,13 +229,13 @@ button {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #888;
+  color: var(--text-faint);
 }
 
 .shared-page-meta p:last-child {
   margin: 0;
   font-size: 14px;
-  color: #555;
+  color: var(--text-muted);
 }
 
 .shared-page .editor {
@@ -233,8 +263,8 @@ button {
 .sidebar {
   width: 280px;
   height: 100vh;
-  background: #eebec6;
-  border-right: 1px solid #ffd9cc;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border);
   padding: 16px;
   overflow-y: auto;
 }
@@ -245,14 +275,14 @@ button {
   padding: 10px;
   border: none;
   border-radius: 8px;
-  background: #222;
-  color: white;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
   margin-bottom: 16px;
 }
 
 /* Empty sidebar */
 .sidebar-empty {
-  color: #f7e5ec;
+  color: var(--text-faint);
 }
 
 .sidebar-section {
@@ -266,7 +296,7 @@ button {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #6b4b52;
+  color: var(--text-faint);
 }
 
 .sidebar-section-list {
@@ -282,7 +312,7 @@ button {
 .page-favorite-button {
   border: none;
   background: transparent;
-  color: #888;
+  color: var(--text-faint);
   font-size: 14px;
   line-height: 1;
   padding: 0 4px;
@@ -291,13 +321,13 @@ button {
 
 .page-favorite-button.is-favorited,
 .page-favorite-button:hover {
-  color: #c99700;
+  color: var(--accent);
 }
 
 .heading-collapse-toggle {
   border: none;
   background: transparent;
-  color: #666;
+  color: var(--text-muted);
   width: 22px;
   height: 22px;
   padding: 0;
@@ -305,7 +335,7 @@ button {
 }
 
 .heading-collapse-toggle:hover {
-  color: #222;
+  color: var(--text);
 }
 
 /* Editor */
@@ -319,8 +349,8 @@ button {
   padding: 8px 12px;
   border: none;
   border-radius: 8px;
-  background: #f7e5ec;
-  color: white;
+  background: var(--btn-bg);
+  color: var(--text);
   margin-top: 16px;
 }
 
@@ -345,9 +375,9 @@ button {
 .page-icon-display {
   width: 44px;
   height: 44px;
-  border: 1px solid #eebec6;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--bg);
   font-size: 24px;
   line-height: 1;
   display: inline-flex;
@@ -368,8 +398,8 @@ button {
   grid-template-columns: repeat(5, 1fr);
   gap: 6px;
   padding: 10px;
-  background: #fff;
-  border: 1px solid #eebec6;
+  background: var(--bg);
+  border: 1px solid var(--border);
   border-radius: 12px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
@@ -386,13 +416,13 @@ button {
 
 .page-icon-option.selected,
 .page-icon-option:hover {
-  background: #f7e5ec;
+  background: var(--bg-hover);
 }
 
 .page-icon-clear {
   grid-column: 1 / -1;
   border: none;
-  background: #f7e5ec;
+  background: var(--btn-bg);
   border-radius: 8px;
   padding: 8px;
   cursor: pointer;
@@ -403,7 +433,7 @@ button {
   margin-bottom: 20px;
   border-radius: 12px;
   overflow: hidden;
-  background: #f7e5ec;
+  background: var(--bg-subtle);
 }
 
 .page-cover.has-cover {
@@ -422,7 +452,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #888;
+  color: var(--text-faint);
   font-size: 14px;
 }
 
@@ -448,10 +478,10 @@ button {
 }
 
 .block-search-highlight {
-  outline: 2px solid #c99700;
+  outline: 2px solid var(--accent);
   outline-offset: 4px;
   border-radius: 8px;
-  background: rgba(201, 151, 0, 0.08);
+  background: var(--accent-soft);
 }
 
 .editor-title {
@@ -511,7 +541,7 @@ button {
 
 /* Code block */
 .block-code {
-  background: #eee;
+  background: var(--bg-subtle);
   padding: 12px;
   border-radius: 8px;
   font-family: monospace;
@@ -519,9 +549,9 @@ button {
 
 /* Quote block */
 .block-quote {
-  border-left: 4px solid #f9d4b2;
+  border-left: 4px solid var(--text-faint);
   padding-left: 12px;
-  color: #555;
+  color: var(--text-muted);
 }
 
 /* Bullets for checklist inside Editor */
@@ -548,7 +578,7 @@ button {
   width: 560px;
   max-height: 80vh;
   overflow-y: auto;
-  background: white;
+  background: var(--bg);
   border-radius: 12px;
   padding: 24px;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
@@ -578,7 +608,7 @@ button {
 .modal-input {
   width: 100%;
   padding: 12px;
-  border: 1px solid #ffd9cc;
+  border: 1px solid var(--border);
   border-radius: 8px;
   margin-bottom: 16px;
 }
@@ -591,7 +621,7 @@ button {
   gap: 4px;
   text-align: left;
   border: none;
-  background: #f9d4b2;
+  background: var(--bg-subtle);
   padding: 10px;
   border-radius: 8px;
   margin-bottom: 8px;
@@ -602,14 +632,14 @@ button {
   padding: 10px 14px;
   border: none;
   border-radius: 8px;
-  background: #222;
-  color: white;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
   margin-bottom: 16px;
 }
 
 /* Version card */
 .version-card {
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 14px;
   margin-bottom: 12px;
@@ -627,8 +657,8 @@ button {
   right: 0;
   width: 380px;
   height: 100vh;
-  background: white;
-  border-left: 1px solid #ddd;
+  background: var(--bg);
+  border-left: 1px solid var(--border);
   padding: 20px;
   z-index: 80;
   overflow-y: auto;
@@ -671,13 +701,13 @@ button {
   padding: 7px 10px;
   border: none;
   border-radius: 6px;
-  background: #222;
-  color: white;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
 }
 
 /* Reply thread card */
 .thread-card {
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px;
   margin-bottom: 12px;
@@ -693,13 +723,13 @@ button {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  color: #666;
+  color: var(--text-muted);
   font-size: 13px;
 }
 
 /* Thread reply card */
 .reply-card {
-  background: #f5f5f5;
+  background: var(--bg-subtle);
   border-radius: 8px;
   padding: 8px;
   margin: 8px 0;
@@ -734,7 +764,7 @@ button {
 .save-status,
 .block-save-status {
   font-size: 12px;
-  color: #777;
+  color: var(--text-muted);
 }
 
 /* Save status box */
@@ -753,7 +783,7 @@ button {
   cursor: grab;
   border: none;
   background: transparent;
-  color: #777;
+  color: var(--text-muted);
 }
 
 /* Drag handle when user is using */
@@ -768,12 +798,12 @@ button {
   right: 0;
   width: 380px;
   height: 100vh;
-  background: white;
-  border-left: 1px solid #eebec6;
+  background: var(--bg);
+  border-left: 1px solid var(--border);
   padding: 20px;
   z-index: 80;
   overflow-y: auto;
-  box-shadow: -8px 0 30px eebec6(0, 0, 0, 0.12);
+  box-shadow: -8px 0 30px rgba(0, 0, 0, 0.12);
 }
 
 /* Input form to upload attachment */
@@ -787,7 +817,7 @@ button {
 /* Input in form to upload attachment */
 .attachment-form input {
   padding: 9px;
-  border: 1px solid #eebec6;
+  border: 1px solid var(--border);
   border-radius: 6px;
 }
 
@@ -796,13 +826,13 @@ button {
   padding: 9px;
   border: none;
   border-radius: 6px;
-  background: #eebec6;
-  color: white;
+  background: var(--btn-bg);
+  color: var(--text);
 }
 
 /* Attachment panel */
 .attachment-card {
-  border: 1px solid #eebec6;
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px;
   margin-bottom: 10px;
@@ -822,7 +852,7 @@ button {
   max-height: 220px;
   object-fit: contain;
   border-radius: 8px;
-  background: #fafafa;
+  background: var(--bg-subtle);
 }
 
 .attachment-card-actions {
@@ -835,14 +865,14 @@ button {
 /* Attachment panel */
 .attachment-card p {
   margin: 4px 0 0;
-  color: #eebec6;
+  color: var(--text-muted);
   font-size: 13px;
 }
 
 /* Attachment panel button */
 .attachment-card button {
   border: none;
-  background: #eebec6;
+  background: var(--btn-bg);
   padding: 6px 8px;
   border-radius: 6px;
 }
@@ -913,8 +943,8 @@ button {
   padding: 8px 12px;
   border: none;
   border-radius: 8px;
-  background: #555;
-  color: white;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
 }
 
 .archived-pages-panel {
@@ -923,8 +953,8 @@ button {
   right: 0;
   width: 380px;
   height: 100vh;
-  background: white;
-  border-left: 1px solid #ddd;
+  background: var(--bg);
+  border-left: 1px solid var(--border);
   padding: 20px;
   z-index: 90;
   overflow-y: auto;
@@ -932,7 +962,7 @@ button {
 }
 
 .archived-page-card {
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 12px;
   margin-bottom: 10px;
@@ -943,21 +973,21 @@ button {
 
 .archived-page-card p {
   margin: 4px 0 0;
-  color: #666;
+  color: var(--text-muted);
   font-size: 13px;
 }
 
 .archived-page-card button {
   border: none;
-  background: #222;
-  color: white;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
   padding: 6px 10px;
   border-radius: 6px;
 }
 
 .share-modal {
   width: 600px;
-  background: white;
+  background: var(--bg);
   border-radius: 12px;
   padding: 24px;
 }
@@ -981,8 +1011,8 @@ button {
 
 .workspace-card {
   padding: 0;
-  border: 1px solid #ddd;
-  background: white;
+  border: 1px solid var(--border);
+  background: var(--bg);
   border-radius: 12px;
   overflow: hidden;
 }
@@ -992,7 +1022,7 @@ button {
   text-align: left;
   padding: 20px;
   border: none;
-  background: white;
+  background: var(--bg);
 }
 
 .workspace-card-main h2 {
@@ -1001,21 +1031,22 @@ button {
 
 .workspace-card-main p {
   margin: 0;
-  color: #666;
+  color: var(--text-muted);
 }
 
 .workspace-card-actions {
   display: flex;
   gap: 8px;
   padding: 12px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--border);
 }
 
 .workspace-card-actions button {
   padding: 7px 10px;
   border: none;
   border-radius: 6px;
-  background: #eee;
+  background: var(--btn-bg);
+  color: var(--text);
 }
 
 .user-profile-dropdown {
@@ -1026,15 +1057,15 @@ button {
 
 .user-profile-dropdown p {
   margin: 4px 0 0;
-  color: #666;
+  color: var(--text-muted);
 }
 
 .user-profile-dropdown button {
   padding: 8px 12px;
   border: none;
   border-radius: 8px;
-  background: #222;
-  color: white;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
 }
 
 .workspace-member-form {
@@ -1058,13 +1089,13 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--border);
   padding: 12px 0;
 }
 
 .workspace-member-card p {
   margin: 4px 0 0;
-  color: #666;
+  color: var(--text-muted);
 }
 
 .member-role {
@@ -1086,7 +1117,7 @@ button {
 .workspace-member-actions button {
   border: none;
   border-radius: 6px;
-  background: #eee;
+  background: var(--btn-bg);
 }
 
 .workspace-switcher {
@@ -1099,7 +1130,7 @@ button {
 
 .workspace-switcher p {
   margin: 4px 0 0;
-  color: #777;
+  color: var(--text-muted);
   font-size: 12px;
 }
 
@@ -1107,7 +1138,7 @@ button {
   border: none;
   border-radius: 6px;
   padding: 6px 8px;
-  background: #ddd;
+  background: var(--btn-bg);
 }
 
 .sidebar-search-button {
@@ -1117,7 +1148,7 @@ button {
   padding: 10px;
   margin-bottom: 10px;
   text-align: left;
-  background: #e7e7e4;
+  background: var(--btn-bg);
 }
 
 .page-tree {
@@ -1142,7 +1173,7 @@ button {
 
 .sidebar-page:hover,
 .sidebar-page.active {
-  background: #ddd;
+  background: var(--bg-hover);
 }
 
 .page-tree-toggle,
@@ -1155,7 +1186,7 @@ button {
   width: 22px;
   height: 22px;
   padding: 0;
-  color: #666;
+  color: var(--text-muted);
 }
 
 .page-tree-toggle:disabled {
@@ -1190,7 +1221,7 @@ button {
   padding: 12px 0;
   margin-bottom: 18px;
 
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid var(--border);
 }
 
 .editor-toolbar button {
@@ -1199,13 +1230,13 @@ button {
   border: none;
   border-radius: 6px;
 
-  background: #f5f5f5;
+  background: var(--btn-bg);
 
   cursor: pointer;
 }
 
 .editor-toolbar button:hover {
-  background: #e8e8e8;
+  background: var(--btn-bg-hover);
 }
 
 .block-controls {
@@ -1236,8 +1267,8 @@ button {
   flex-direction: column;
   gap: 5px;
   padding: 8px;
-  background: white;
-  border: 1px solid #ddd;
+  background: var(--bg);
+  border: 1px solid var(--border);
   border-radius: 8px;
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.14);
 }
@@ -1249,17 +1280,17 @@ button {
   text-align: left;
   border: none;
   border-radius: 5px;
-  background: #f5f5f5;
+  background: var(--btn-bg);
 }
 
 .block-toolbar-label {
   padding: 4px 2px 0;
   font-size: 11px;
-  color: #777;
+  color: var(--text-muted);
 }
 
 .block-toolbar-menu .danger-button {
-  color: #b42318;
+  color: var(--danger);
 }
 
 .image-block {
@@ -1277,7 +1308,7 @@ button {
 
 .file-block {
   padding: 12px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 8px;
 }
 
@@ -1301,13 +1332,13 @@ button {
   border: none;
   border-radius: 999px;
   padding: 4px 8px;
-  background: #f1f1f1;
+  background: var(--bg-subtle);
   cursor: pointer;
   font-size: 12px;
 }
 
 .block-comment-badge:hover {
-  background: #e5e5e5;
+  background: var(--bg-subtle-hover);
 }
 
 .reply-header {
@@ -1319,7 +1350,7 @@ button {
 
 .reply-header span {
   font-size: 11px;
-  color: #777;
+  color: var(--text-muted);
 }
 
 .reply-actions,
@@ -1334,7 +1365,7 @@ button {
   border: none;
   border-radius: 5px;
   padding: 5px 8px;
-  background: #e9e9e9;
+  background: var(--btn-bg);
   cursor: pointer;
 }
 
@@ -1348,9 +1379,9 @@ button {
 .presence-panel {
   margin-bottom: 16px;
   padding: 12px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: white;
+  background: var(--bg);
 }
 
 .presence-panel-header {
@@ -1367,7 +1398,7 @@ button {
 
 .presence-panel-header > span {
   font-size: 12px;
-  color: #777;
+  color: var(--text-muted);
 }
 
 .presence-user-list {
@@ -1383,7 +1414,7 @@ button {
   min-width: 160px;
   padding: 7px 9px;
   border-radius: 8px;
-  background: #f5f5f5;
+  background: var(--bg-subtle);
 }
 
 .presence-avatar {
@@ -1394,7 +1425,7 @@ button {
   justify-content: center;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #ddd;
+  background: var(--border);
   font-size: 13px;
   font-weight: bold;
 }
@@ -1415,7 +1446,7 @@ button {
 
 .presence-user-info span {
   font-size: 11px;
-  color: #777;
+  color: var(--text-muted);
 }
 
 .online-indicator {
@@ -1423,19 +1454,19 @@ button {
   height: 8px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #2da44e;
+  background: var(--online);
 }
 
 .presence-empty {
   margin: 0;
-  color: #777;
+  color: var(--text-muted);
   font-size: 13px;
 }
 
 .version-card {
   padding: 12px;
   margin-bottom: 10px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 8px;
 }
 
@@ -1453,7 +1484,7 @@ button {
 .version-diff {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--border);
 }
 
 .version-diff-item,
@@ -1461,7 +1492,7 @@ button {
   margin-top: 8px;
   padding: 8px;
   border-radius: 6px;
-  background: #f5f5f5;
+  background: var(--bg-subtle);
 }
 
 .version-diff p {
