@@ -1,6 +1,6 @@
-# collaborative-note-taking-application
+# Real-Time Collaborative Document Editor
 
-Inspired by Notion, this is a full-stack collaborative note-taking application where multiple users can create workspaces, organize nested pages, edit block-based documents in real time, and collaborate through comments, file uploads, sharing, version history, and live presence.
+A full-stack, block-based editor where teams can create workspaces, organize nested pages, edit documents in real time, and collaborate through comments, file uploads, sharing, version history, and live presence.
 
 Developed by Phuong Khanh Tran (Jade Tran)
 
